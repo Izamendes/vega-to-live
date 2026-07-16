@@ -462,7 +462,8 @@
             <option>Investir</option>
             <option>Ainda não sei</option>
           </select>
-          <input type="text" id="f-horario" placeholder="Melhor dia e horário para visita">
+          <input type="text" id="f-dia" placeholder="Dia para a visita">
+          <input type="text" id="f-horario" placeholder="Horário">
           <button type="submit">Solicitar visita pelo WhatsApp</button>
         </form>
         <p class="microcopy">Resposta em até 1 hora, em horário comercial. Sem compromisso.</p>
@@ -480,17 +481,43 @@
 <a class="floating-cta" href="#contato">Falar com um especialista</a>
 
 <script>
-  // Envio do lead direto via WhatsApp, sem backend
-  // Substitua o número abaixo pelo WhatsApp real de atendimento
-  const WHATSAPP_NUMERO = "5541900000000";
+  // Envio do lead para WhatsApp e registro em planilha do Google
+  const WHATSAPP_NUMERO = "5541995993089";
+
+  // Cole aqui a URL do seu Web App do Google Apps Script (ver instruções enviadas junto com este arquivo)
+  const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbzZbyxnINshP45g8-AHlG4ZTr_5WwECK4Um0HruWtLXGt9vaHmPttF-_PSH-h8DW8hLkg/exec";
 
   document.getElementById('leadForm').addEventListener('submit', function(e){
     e.preventDefault();
     const nome = document.getElementById('f-nome').value;
     const fone = document.getElementById('f-fone').value;
     const interesse = document.getElementById('f-interesse').value;
+    const dia = document.getElementById('f-dia').value;
     const horario = document.getElementById('f-horario').value;
-    const texto = `Olá, sou ${nome}. Tenho interesse em ${interesse.toLowerCase()} o Vega to Live (Vila Izabel). Meu WhatsApp é ${fone}. Horário preferido para visita: ${horario || 'a combinar'}.`;
+
+    // Ajusta a frase de interesse conforme a opção escolhida
+    const fraseInteresse = {
+      'Morar': 'morar no Vega to Live',
+      'Investir': 'investir no Vega to Live',
+      'Ainda não sei': 'conhecer o Vega to Live'
+    }[interesse] || 'conhecer o Vega to Live';
+
+    // 1. Registra o lead na planilha, sem travar o envio se falhar
+    if(GOOGLE_SHEETS_URL && GOOGLE_SHEETS_URL.indexOf('COLE_AQUI') === -1){
+      fetch(GOOGLE_SHEETS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          nome: nome, telefone: fone, interesse: interesse,
+          horario: `${dia || 'a combinar'} às ${horario || 'a combinar'}`,
+          imovel: 'Vega to Live', data: new Date().toISOString()
+        })
+      }).catch(()=>{});
+    }
+
+    // 2. Abre o WhatsApp com a mensagem pronta, sem repetir o telefone
+    const texto = `Olá, sou ${nome}. Tenho interesse em ${fraseInteresse}. Gostaria de agendar uma visita para o dia: ${dia || 'a combinar'}. Horário: ${horario || 'a combinar'}.`;
     const url = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
     window.open(url, '_blank');
   });
